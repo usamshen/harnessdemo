@@ -1,0 +1,233 @@
+# BoardX Agent Harness Demo — RequirementPackage
+# 这是 Harness 的标准化输入合约（机器可读）
+# 人类用自然语言描述需求，Harness 将其编译为此结构
+# 此文件经过 Product Owner 确认，content_hash 由 Harness 计算后填入
+
+schema_version: 1
+id: req-workshop-agent-v1
+version: 1
+
+raw_request: |
+  Create a BoardX Design Sprint Workshop Agent that can take a workshop goal as input
+  and generate a complete Design Sprint board with frames, sticky notes, and a task graph.
+  The agent should use BoardX canvas commands to create the board structure, and the result
+  should be visible in the BoardX Harness Dashboard as a preview.
+
+product_goal:
+  one_sentence: "An AI agent that generates a structured Design Sprint board from a workshop goal, demonstrating the full BoardX Agent Harness engineering pipeline."
+  business_value: |
+    Proves that the BoardX Agent Harness can take a structured requirement and produce
+    verified, working software through an agentic pipeline with human checkpoints.
+    This is the reference implementation of Contract-First Agentic Software Engineering.
+
+users:
+  - id: user-workshop-facilitator
+    description: "Workshop Facilitator"
+    need: "Start a Design Sprint by entering a workshop goal, and immediately get a structured board"
+    acceptance: "Given a valid workshop goal, the system generates a board with the Design Sprint structure in under 10 seconds"
+
+  - id: user-demo-observer
+    description: "Engineering Leader / CTO evaluating agentic workflows"
+    need: "Observe the complete engineering pipeline from requirement to verified working software"
+    acceptance: "All 13 steps of the harness workflow are visible, all 4 human approval gates work, trace log is complete"
+
+functional_requirements:
+  - id: FR-001
+    title: "Workshop Goal Input"
+    description: |
+      The system accepts a workshop goal (natural language text) as input.
+      The goal is validated (minimum 10 characters, maximum 500 characters).
+      After input, the system initiates a Harness run using the WorkshopAgent requirement.
+    acceptance_criteria:
+      - id: FR-001-AC-01
+        description: "Given a valid workshop goal text (10-500 chars), when the user clicks Generate, then a new Harness run starts and runId is returned"
+        automated: true
+        command: "pnpm playwright test --grep 'workshop goal input'"
+      - id: FR-001-AC-02
+        description: "Given an empty input, when the user clicks Generate, then an error message is shown and no run starts"
+        automated: true
+        command: "pnpm playwright test --grep 'empty workshop goal'"
+      - id: FR-001-AC-03
+        description: "Given a valid goal, the RequirementPackage is created with content_hash"
+        automated: true
+        command: "pnpm test --filter @harness/contracts --testNamePattern 'requirement hash'"
+
+  - id: FR-002
+    title: "CanvasX Command Generation"
+    description: |
+      The Workshop Agent generates a batch of CanvasX commands that, when executed,
+      create a Design Sprint board structure. The command batch must include:
+      - Minimum 5 createFrame commands (one per Design Sprint phase)
+      - Minimum 20 createSticky commands (distributed across frames)
+      - Minimum 3 connect commands (linking related stickies/frames)
+      The command batch must validate against CanvasCommandBatchSchema.
+    acceptance_criteria:
+      - id: FR-002-AC-01
+        description: "Given a generated command batch, when validated against CanvasCommandBatchSchema, then validation passes with 0 errors"
+        automated: true
+        command: "pnpm test --filter @harness/canvasx-runtime --testNamePattern 'command batch validation'"
+      - id: FR-002-AC-02
+        description: "Given a valid command batch, when executed against CanvasState, then resulting state contains ≥5 frames"
+        automated: true
+        command: "pnpm test --filter @harness/canvasx-runtime --testNamePattern 'frame count'"
+      - id: FR-002-AC-03
+        description: "Given a valid command batch, when executed, then resulting state contains ≥20 sticky notes"
+        automated: true
+        command: "pnpm test --filter @harness/canvasx-runtime --testNamePattern 'sticky count'"
+      - id: FR-002-AC-04
+        description: "Given a valid command batch, when executed, then resulting state contains ≥3 connectors"
+        automated: true
+        command: "pnpm test --filter @harness/canvasx-runtime --testNamePattern 'connector count'"
+
+  - id: FR-003
+    title: "Task Graph Generation"
+    description: |
+      The Workshop Agent generates a task graph representing the Design Sprint workflow.
+      The graph must include:
+      - Minimum 5 phase nodes (Understand, Define, Ideate, Prototype, Test)
+      - Minimum 4 task nodes (one per FR)
+      - Minimum 3 agent nodes
+      - At least 3 gate nodes
+      - All edges must reference valid node IDs
+      The graph must validate against GraphSchema.
+    acceptance_criteria:
+      - id: FR-003-AC-01
+        description: "Given a generated task graph, when validated against GraphSchema, then validation passes"
+        automated: true
+        command: "pnpm test --filter @harness/graph-runtime --testNamePattern 'graph schema validation'"
+      - id: FR-003-AC-02
+        description: "Given a generated graph, then it contains ≥5 phase nodes"
+        automated: true
+        command: "pnpm test --filter @harness/graph-runtime --testNamePattern 'phase node count'"
+      - id: FR-003-AC-03
+        description: "Given a generated graph, then all edge source/target IDs exist in nodes"
+        automated: true
+        command: "pnpm test --filter @harness/graph-runtime --testNamePattern 'edge integrity'"
+
+  - id: FR-004
+    title: "Workshop Preview Rendering"
+    description: |
+      The Harness Dashboard shows a Workshop Preview page where:
+      - The generated CanvasX commands are rendered on a Fabric.js canvas
+      - The canvas shows all frames with titles and sticky notes within frames
+      - A stats bar shows: frame count, sticky note count, connector count
+      - The Workshop Graph is shown as a React Flow visualization
+    acceptance_criteria:
+      - id: FR-004-AC-01
+        description: "Given a completed run, when Preview page loads, then Fabric.js canvas renders all frames and stickies"
+        automated: true
+        command: "pnpm playwright test --grep 'canvas rendering'"
+      - id: FR-004-AC-02
+        description: "Given a completed run, when Preview page loads, then stats bar shows correct frame count (≥5)"
+        automated: true
+        command: "pnpm playwright test --grep 'stats bar'"
+      - id: FR-004-AC-03
+        description: "Given a completed run, when Preview page loads, then React Flow graph shows ≥5 nodes"
+        automated: true
+        command: "pnpm playwright test --grep 'workflow graph nodes'"
+
+  - id: FR-005
+    title: "Harness Audit Trail"
+    description: |
+      Every Harness run produces a complete, immutable audit trail including:
+      - All artifacts with content_hash
+      - All human approval decisions with timestamp and approver
+      - Complete agent execution trace (agent, executor, duration, tokens)
+      - Release package with reproducibility hashes
+    acceptance_criteria:
+      - id: FR-005-AC-01
+        description: "Given a completed run, when trace log is read, then all agent runs are recorded with started_at and completed_at"
+        automated: true
+        command: "pnpm test --filter @harness/agent-harness --testNamePattern 'trace completeness'"
+      - id: FR-005-AC-02
+        description: "Given a release package, when validated against ReleasePackageSchema, then all required hashes are present"
+        automated: true
+        command: "pnpm test --filter @harness/contracts --testNamePattern 'release package validation'"
+      - id: FR-005-AC-03
+        description: "Given a release package with status 'passed', then human_approvals contains ≥1 'final-release-approval' entry"
+        automated: true
+        command: "pnpm test --filter @harness/contracts --testNamePattern 'release approval required'"
+
+non_functional_requirements:
+  deterministic_build: true
+  max_agent_iterations: 5
+  max_workflow_duration_minutes: 15
+  replay_mode_available: true
+  min_test_coverage_percent: 70
+  require_human_approval_at_gates: true
+  agents_may_not_self_assign_scope: true
+
+target_stack:
+  frontend: "Next.js 15, shadcn/ui, Tailwind CSS, React Flow, Fabric.js (v6)"
+  canvas_layer: "CanvasX command runtime (packages/canvasx-runtime), Fabric.js web adapter"
+  graph_layer: "Graph runtime (packages/graph-runtime), React Flow web adapter"
+  collaboration: "EXCLUDED from v1 (no Yjs/WebSocket)"
+  ai_runtime: "LangGraph + LiteLLM-compatible routing"
+  agent_executors:
+    gemini: "Gemini CLI (real, v1)"
+    claude_code: "Claude Code CLI (stub, v1)"
+    codex: "Codex CLI (stub, v1)"
+    mock: "Mock adapter for Replay Mode"
+  persistence:
+    primary_db: "PostgreSQL + Apache AGE + pgvector"
+    artifact_store: "MinIO (S3-compatible)"
+    workflow: "Temporal (crash recovery + durable execution)"
+  language: "TypeScript strict mode (all packages)"
+  package_manager: "pnpm + Turborepo"
+
+success_criteria:
+  - id: SC-001
+    description: "pnpm typecheck passes (0 TypeScript errors)"
+    automated: true
+    command: "pnpm typecheck"
+    
+  - id: SC-002
+    description: "pnpm lint passes (0 ESLint errors)"
+    automated: true
+    command: "pnpm lint"
+    
+  - id: SC-003
+    description: "pnpm test passes (0 test failures)"
+    automated: true
+    command: "pnpm test"
+    
+  - id: SC-004
+    description: "pnpm playwright test passes (0 E2E failures)"
+    automated: true
+    command: "pnpm playwright test"
+    
+  - id: SC-005
+    description: "Workshop preview shows ≥5 canvas frames"
+    automated: true
+    command: "pnpm playwright test --grep 'frame count >= 5'"
+    
+  - id: SC-006
+    description: "Workshop preview shows ≥20 sticky notes"
+    automated: true
+    command: "pnpm playwright test --grep 'sticky count >= 20'"
+    
+  - id: SC-007
+    description: "Release package contains all 4 human approval records"
+    automated: true
+    command: "pnpm test --filter @harness/agent-harness --testNamePattern 'all gates approved'"
+    
+  - id: SC-008
+    description: "Trace log covers all 12 agent roles"
+    automated: true
+    command: "pnpm test --filter @harness/agent-harness --testNamePattern 'all agents traced'"
+    
+  - id: SC-009
+    description: "Replay Mode: same requirement_hash produces same output_artifact_hash"
+    automated: true
+    command: "pnpm test --filter @harness/agent-harness --testNamePattern 'replay determinism'"
+    
+  - id: SC-010
+    description: "docker compose up starts all services healthy within 60 seconds"
+    automated: true
+    command: "docker compose -f infra/docker-compose.yml up -d --wait --timeout 60"
+
+# content_hash is computed by Harness after schema validation
+# format: sha256:<hex64>
+content_hash: ""
+created_at: "2026-06-27T00:00:00Z"
+created_by: "product-owner"
