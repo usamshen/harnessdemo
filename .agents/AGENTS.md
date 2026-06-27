@@ -16,9 +16,38 @@
 2. `docs/02-outcome-card.md` — 成功标准
 3. `docs/03-agentic-architecture.md` — **最重要**：agent 边界定义
 4. `docs/04-system-blueprint.md` — 模块结构和依赖关系
-5. 你的 issue 中指定的 Context Package 文件
+5. `feature_list.json` — **当前功能状态**（每次必读，找到你负责的 Feature ID）
+6. 你的 issue 中指定的 Context Package 文件
 
 ---
+
+## 1.5 初始化阶段（Initialization Phase）— 写代码之前必须完成
+
+**每次开始工作前，按顺序完成以下 7 步，然后才能写任何代码：**
+
+```
+□ Step 1: 读取 .agents/AGENTS.md（本文档全文）
+□ Step 2: 读取 feature_list.json，找到你负责的 Feature ID（如 F-2001）
+□ Step 3: 确认 feature 的 status 是 not_started 或 in_progress
+□ Step 4: 记住 verify_command（这是你的唯一完成标准）
+□ Step 5: 读取 issue 中列出的所有 Context Package 文件
+□ Step 6: 确认 allowed/denied 文件边界（不能修改未列出的文件）
+□ Step 7: 将 feature_list.json 中 status 更新为 in_progress，提交 commit
+```
+
+**初始化阶段禁止**：写任何业务代码、修改目标文件、运行构建。
+
+初始化完成后，在 issue 中回复确认：
+```
+✅ Initialized:
+- Feature: F-XXXX [description]
+- Status: → in_progress
+- Verify command: [command]
+- Files I will modify: [explicit list]
+- Context sources read: [list of docs]
+```
+
+
 
 ## 2. 最重要的规则（违反即停止）
 
@@ -218,3 +247,97 @@ Resolves #32
 - PR 标题使用 `docs:` 前缀
 - 架构文档变更需要 System Architect review
 - 此 `AGENTS.md` 的变更需要 Product Owner + System Architect 双重 review
+
+---
+
+## 10. Feature List 规则（L08 — 功能清单）
+
+`feature_list.json` 是 agent 和人类之间关于"完成"的**唯一共识**。
+
+### 状态流转（严格顺序）
+```
+not_started → in_progress → passing
+                     ↓
+                  blocked（如有依赖未完成）
+```
+
+### Pass Gate Policy（不可绕过）
+```bash
+# 只有这个命令返回 exit code 0，才能标记 passing：
+$ <feature.verify_command>
+$ echo $?   # 必须是 0
+```
+
+`"should work"` 不是 `passing` 的证据。运行命令，保存输出，附在 PR 里。
+
+### 完成任务的 3 步
+1. 运行 `verify_command` → 确认 exit code 0
+2. 将 `feature_list.json` 中对应 feature 的 `status` 改为 `"passing"`
+3. PR 描述中附上命令的实际输出
+
+---
+
+## 11. Session Exit Checklist（L09/L12 — 清洁退出）
+
+**任务完成 = 功能验证通过 AND 清洁状态检查通过（两个条件缺一不可）**
+
+提交 PR 前，所有项目必须勾选：
+
+```
+□ verify_command 返回 exit code 0（功能验证通过）
+□ pnpm typecheck 通过（0 TypeScript errors）
+□ pnpm lint 通过（0 ESLint errors）
+□ pnpm test 通过（相关测试 0 failures）
+□ feature_list.json 已更新（status → passing）
+□ 无调试代码残留（console.log / debugger / // TODO: 临时）
+□ PR 描述包含 verify_command 的实际命令输出
+```
+
+未完成以上任意一项 → 不得提交 PR，继续修复。
+
+---
+
+## 12. Session Handoff Protocol（L05/L12 — 会话交接）
+
+如果任务跨多个会话（未在一次会话内完成），**必须**在 issue 中写 Handoff 记录再退出：
+
+```markdown
+## Session Handoff — [日期时间]
+
+### 已完成
+- [x] 实现了 xxx
+- [x] verify_command 通过: `$ [command]` → exit 0
+
+### 进行中（当前卡点）
+- [ ] F-XXXX: 正在实现 yyy
+  - 卡在：[具体技术问题描述]
+  - 已尝试：[尝试了什么]
+
+### 下次会话必须做
+- [ ] 解决 [卡点]，方向：[建议方向]
+- [ ] 运行 verify_command 确认通过
+- [ ] 更新 feature_list.json
+
+### feature_list.json 当前状态
+- F-XXXX: in_progress（部分完成）
+```
+
+没有 Handoff 记录，任务视为未完成。
+
+---
+
+## 13. 可观测性 — Module Quality Document（L11）
+
+每个模块完成后，在 `docs/quality.md` 中更新质量评分：
+
+```markdown
+## [模块名]（质量: A/B/C）
+- verify_command 通过: 是/否
+- TypeScript 类型安全: 完整/部分/缺失
+- 测试覆盖率: [%]
+- 架构边界合规: 是/否（如否，说明违规点）
+- Agent 可理解性: 容易/困难（说明原因）
+```
+
+**评分标准**：A = 5项全部达标；B = 4项；C = 3项以下。
+新会话优先处理 C 级模块。
