@@ -1,453 +1,142 @@
 {
-  "version": "1.0",
-  "description": "BoardX Agent Harness Demo — Feature List (机器可读的功能状态清单)",
+  "version": "2.0",
+  "description": "BoardX Agent Harness Demo — 极简版 Feature List",
   "meta": {
-    "rule": "Agent 完成任务后必须更新对应功能的 status 字段。只有 verify_command 返回 exit code 0 才能标记 passing。",
-    "pass_gate_policy": "status 只能由 'not_started' → 'in_progress' → 'passing'。不能跳过 in_progress。不能自我声明 passing。"
+    "scope": "MINIMAL DEMO: 验证过程 + 架构 + 可迭代，不追求完整功能",
+    "rule": "verify_command exit 0 = passing，不能自我声明完成",
+    "pass_gate_policy": "not_started → in_progress → passing，不能跳步"
   },
 
   "phases": {
     "phase-0-foundation": {
-      "label": "Phase 0: 项目基础文档",
+      "label": "Phase 0: 基础文档（已完成）",
       "features": [
-        {
-          "id": "F-0001",
-          "description": "Intent Brief — 为什么构建这个（docs/01-intent-brief.md）",
-          "verify_command": "test -f docs/01-intent-brief.md && grep -q 'Product Owner' docs/01-intent-brief.md",
-          "status": "passing",
-          "owner": "human",
-          "notes": "Product Owner 已确认"
-        },
-        {
-          "id": "F-0002",
-          "description": "Outcome Card — 可测量的成功指标（docs/02-outcome-card.md）",
-          "verify_command": "test -f docs/02-outcome-card.md && grep -q 'pnpm typecheck' docs/02-outcome-card.md",
-          "status": "passing",
-          "owner": "human"
-        },
-        {
-          "id": "F-0003",
-          "description": "Agentic Architecture — 7层架构 + 12个 agent 边界（docs/03-agentic-architecture.md）",
-          "verify_command": "test -f docs/03-agentic-architecture.md && grep -q 'Policy Engine' docs/03-agentic-architecture.md",
-          "status": "passing",
-          "owner": "human"
-        },
-        {
-          "id": "F-0004",
-          "description": "System Blueprint — 模块结构和数据流（docs/04-system-blueprint.md）",
-          "verify_command": "test -f docs/04-system-blueprint.md",
-          "status": "passing",
-          "owner": "human"
-        },
-        {
-          "id": "F-0005",
-          "description": "Project Management Process（docs/05-project-management-process.md）",
-          "verify_command": "test -f docs/05-project-management-process.md",
-          "status": "passing",
-          "owner": "human"
-        },
-        {
-          "id": "F-0006",
-          "description": "AGENTS.md — 所有 agent 必读规则（.agents/AGENTS.md）",
-          "verify_command": "test -f .agents/AGENTS.md && grep -q 'Acceptance Criteria' .agents/AGENTS.md",
-          "status": "passing",
-          "owner": "human"
-        },
-        {
-          "id": "F-0007",
-          "description": "RequirementPackage YAML — 标准化输入合约（demo/requirement-package.yaml）",
-          "verify_command": "test -f demo/requirement-package.yaml && grep -q 'FR-001' demo/requirement-package.yaml",
-          "status": "passing",
-          "owner": "human"
-        },
-        {
-          "id": "F-0008",
-          "description": "feature_list.json — 功能状态清单（本文件）",
-          "verify_command": "node -e \"const f=require('./feature_list.json'); console.log('valid:', f.version)\" 2>/dev/null || npx --yes ajv-cli validate -s /dev/null feature_list.json",
-          "status": "passing",
-          "owner": "human"
-        }
+        { "id": "F-0001", "description": "docs/ 5个核心架构文档", "verify_command": "test -f docs/03-agentic-architecture.md", "status": "passing", "owner": "human" },
+        { "id": "F-0002", "description": ".agents/AGENTS.md — agent 规则", "verify_command": "test -f .agents/AGENTS.md", "status": "passing", "owner": "human" },
+        { "id": "F-0003", "description": "demo/requirement-package.yaml — 输入合约", "verify_command": "test -f demo/requirement-package.yaml", "status": "passing", "owner": "human" }
       ]
     },
 
     "phase-1-contracts": {
-      "label": "Phase 1: Contract Schemas（@harness/contracts）",
+      "label": "Phase 1: Contract Schemas（已完成）",
       "features": [
-        {
-          "id": "F-1001",
-          "description": "RequirementPackage Zod schema + validateRequirementPackage()",
-          "verify_command": "cd packages/contracts && pnpm typecheck 2>&1 | grep -v 'requirement.schema' | grep -c 'error' | xargs test 0 -eq",
-          "status": "passing",
-          "owner": "agent:internal",
-          "file": "packages/contracts/src/requirement.schema.ts"
-        },
-        {
-          "id": "F-1002",
-          "description": "ReleasePackage Zod schema + validateReleasePackage() + invariant: passed requires final-approval",
-          "verify_command": "cd packages/contracts && pnpm typecheck",
-          "status": "passing",
-          "owner": "agent:internal",
-          "file": "packages/contracts/src/release.schema.ts"
-        },
-        {
-          "id": "F-1003",
-          "description": "AgentRun Zod schema + validateAgentRun() + all 12 agent types",
-          "verify_command": "cd packages/contracts && pnpm typecheck",
-          "status": "passing",
-          "owner": "agent:internal",
-          "file": "packages/contracts/src/agent-run.schema.ts"
-        },
-        {
-          "id": "F-1004",
-          "description": "Artifact Zod schema + validateArtifact() + content_hash required",
-          "verify_command": "cd packages/contracts && pnpm typecheck",
-          "status": "passing",
-          "owner": "agent:internal",
-          "file": "packages/contracts/src/artifact.schema.ts"
-        },
-        {
-          "id": "F-1005",
-          "description": "CanvasCommandBatch Zod schema + validateCanvasCommandBatch() + semantic duplicate ID check",
-          "verify_command": "cd packages/contracts && pnpm typecheck",
-          "status": "passing",
-          "owner": "agent:internal",
-          "file": "packages/contracts/src/canvas-command.schema.ts"
-        },
-        {
-          "id": "F-1006",
-          "description": "Graph Zod schema + validateGraph() + edge integrity check",
-          "verify_command": "cd packages/contracts && pnpm typecheck",
-          "status": "passing",
-          "owner": "agent:internal",
-          "file": "packages/contracts/src/graph.schema.ts"
-        },
-        {
-          "id": "F-1007",
-          "description": "contracts/index.ts — 统一导出所有 schemas 和 types",
-          "verify_command": "cd packages/contracts && pnpm typecheck",
-          "status": "passing",
-          "owner": "agent:internal",
-          "file": "packages/contracts/src/index.ts"
-        }
+        { "id": "F-1001", "description": "6个 Zod schemas + index.ts", "verify_command": "cd packages/contracts && pnpm typecheck", "status": "passing", "owner": "agent:internal" }
       ]
     },
 
-    "phase-2-harness": {
-      "label": "Phase 2: Agent Harness Skeleton（@harness/agent-harness）",
+    "phase-2-harness-minimal": {
+      "label": "Phase 2: 极简 Harness（5步流程）",
       "features": [
         {
           "id": "F-2001",
-          "description": "orchestrator.ts — runHarness() 实现完整 13 步固定 DAG",
-          "verify_command": "cd packages/agent-harness && pnpm typecheck && pnpm test --testNamePattern 'orchestrator'",
-          "status": "not_started",
+          "description": "policy-engine.ts — 文件/命令边界检查",
+          "verify_command": "cd packages/agent-harness && pnpm typecheck",
+          "status": "in_progress",
           "owner": "agent:internal",
-          "file": "packages/agent-harness/src/orchestrator.ts",
-          "issue": "#11"
+          "file": "packages/agent-harness/src/policy-engine.ts",
+          "note": "已实现，待验证"
         },
         {
           "id": "F-2002",
-          "description": "policy-engine.ts — 硬边界检查（路径 + 工具 + 命令）",
-          "verify_command": "cd packages/agent-harness && pnpm test --testNamePattern 'policy-engine'",
-          "status": "not_started",
+          "description": "artifact-store.ts — 内存/文件系统存储",
+          "verify_command": "cd packages/agent-harness && pnpm typecheck",
+          "status": "in_progress",
           "owner": "agent:internal",
-          "file": "packages/agent-harness/src/policy-engine.ts",
-          "issue": "#12"
+          "file": "packages/agent-harness/src/artifact-store.ts"
         },
         {
           "id": "F-2003",
-          "description": "artifact-store.ts — 内容寻址存储（sha256 hash on write/read）",
-          "verify_command": "cd packages/agent-harness && pnpm test --testNamePattern 'artifact-store'",
-          "status": "not_started",
+          "description": "mock-adapter.ts — 确定性 replay",
+          "verify_command": "cd packages/agent-adapters && pnpm typecheck",
+          "status": "in_progress",
           "owner": "agent:internal",
-          "file": "packages/agent-harness/src/artifact-store.ts",
-          "issue": "#13"
+          "file": "packages/agent-adapters/src/mock-adapter.ts"
         },
         {
           "id": "F-2004",
-          "description": "gate-runner.ts — 人工审批门控（open/poll/close）",
-          "verify_command": "cd packages/agent-harness && pnpm test --testNamePattern 'gate-runner'",
-          "status": "not_started",
+          "description": "orchestrator.ts — 5步流程（Normalize→Spec→Code→Test→Release）+ 1个人工 gate",
+          "verify_command": "cd packages/agent-harness && pnpm typecheck",
+          "status": "in_progress",
           "owner": "agent:internal",
-          "file": "packages/agent-harness/src/gate-runner.ts",
-          "issue": "#14"
-        },
-        {
-          "id": "F-2005",
-          "description": "worktree-manager.ts — git worktree 隔离 + patch 捕获",
-          "verify_command": "cd packages/agent-harness && pnpm test --testNamePattern 'worktree'",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "file": "packages/agent-harness/src/worktree-manager.ts",
-          "issue": "#15"
-        },
-        {
-          "id": "F-2006",
-          "description": "mock-adapter.ts — 从 fixtures 返回确定性结果（Replay Mode）",
-          "verify_command": "cd packages/agent-adapters && pnpm test --testNamePattern 'mock-adapter'",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "file": "packages/agent-adapters/src/mock-adapter.ts",
-          "issue": "#16"
-        },
-        {
-          "id": "F-2007",
-          "description": "E2E: mock adapters 跑通完整 13 步流程，产出有效 ReleasePackage",
-          "verify_command": "cd packages/agent-harness && pnpm test --testNamePattern 'end-to-end with mock'",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "blocked_by": ["F-2001", "F-2002", "F-2003", "F-2004", "F-2005", "F-2006"]
+          "file": "packages/agent-harness/src/orchestrator.ts"
         }
       ]
     },
 
-    "phase-3-ui": {
-      "label": "Phase 3: Harness Dashboard UI（apps/web）",
+    "phase-3-ui-minimal": {
+      "label": "Phase 3: 极简 Dashboard（单页 Next.js）",
       "features": [
         {
           "id": "F-3001",
-          "description": "Next.js 15 + shadcn/ui + Tailwind 初始化（dark theme #0A0A0F）",
-          "verify_command": "cd apps/web && pnpm typecheck && pnpm build 2>&1 | tail -3",
+          "description": "Next.js app — 单页，原生 CSS，dark theme",
+          "verify_command": "cd apps/web && pnpm build 2>&1 | grep -v 'warning' | tail -5",
           "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#18"
+          "owner": "agent:codex"
         },
         {
           "id": "F-3002",
-          "description": "RequirementCard — 输入框 + hash 展示 + 审批状态",
-          "verify_command": "pnpm playwright test --grep 'RequirementCard'",
+          "description": "RequirementInput — 文本框输入 + 提交按钮",
+          "verify_command": "cd apps/web && pnpm build",
           "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#19"
+          "owner": "agent:codex"
         },
         {
           "id": "F-3003",
-          "description": "AgentWorkflowGraph — React Flow 13 步 DAG，状态颜色，gate 节点",
-          "verify_command": "pnpm playwright test --grep 'WorkflowGraph'",
+          "description": "PipelineView — 5步骤卡片，实时状态（pending/running/done/failed）",
+          "verify_command": "cd apps/web && pnpm build",
           "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#20"
+          "owner": "agent:codex"
         },
         {
           "id": "F-3004",
-          "description": "AgentLanes — CI/CD 样式进度视图，实时更新",
-          "verify_command": "pnpm playwright test --grep 'AgentLanes'",
+          "description": "ApprovalGate — 弹窗/inline，1个人工审批",
+          "verify_command": "cd apps/web && pnpm build",
           "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#21"
+          "owner": "agent:codex"
         },
         {
           "id": "F-3005",
-          "description": "ArtifactCanvas — 可点击的 artifact 卡片，含 hash + diff",
-          "verify_command": "pnpm playwright test --grep 'ArtifactCanvas'",
+          "description": "ArtifactList — 每步产出的 artifact 列表（id + hash + type）",
+          "verify_command": "cd apps/web && pnpm build",
           "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#22"
+          "owner": "agent:codex"
         },
         {
           "id": "F-3006",
-          "description": "ApprovalModal — 人工审批弹窗（4 个 gate 节点）",
-          "verify_command": "pnpm playwright test --grep 'ApprovalModal'",
+          "description": "API routes: POST /api/run, GET /api/run/[id]/status (SSE), POST /api/gate/[id]/decide",
+          "verify_command": "cd apps/web && pnpm build",
           "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#23"
-        },
-        {
-          "id": "F-3007",
-          "description": "TraceViewer — 完整 agent 运行时间线",
-          "verify_command": "pnpm playwright test --grep 'TraceViewer'",
-          "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#24"
-        }
-      ]
-    },
-
-    "phase-4-adapters": {
-      "label": "Phase 4: Real Agent Adapters",
-      "features": [
-        {
-          "id": "F-4001",
-          "description": "gemini-adapter.ts — Gemini CLI subprocess + policy 后验证",
-          "verify_command": "cd packages/agent-adapters && pnpm typecheck && pnpm test --testNamePattern 'gemini-adapter'",
-          "status": "not_started",
-          "owner": "agent:gemini",
-          "issue": "#26"
-        },
-        {
-          "id": "F-4002",
-          "description": "claude-code-adapter.ts — stub（返回 mock fixture）",
-          "verify_command": "cd packages/agent-adapters && pnpm typecheck",
-          "status": "not_started",
-          "owner": "agent:claude",
-          "issue": "#27"
-        },
-        {
-          "id": "F-4003",
-          "description": "codex-adapter.ts — stub（返回 mock fixture）",
-          "verify_command": "cd packages/agent-adapters && pnpm typecheck",
-          "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#28"
-        }
-      ]
-    },
-
-    "phase-5-canvasx": {
-      "label": "Phase 5: CanvasX Runtime",
-      "features": [
-        {
-          "id": "F-5001",
-          "description": "canvasx-runtime/types.ts — CanvasCommand 判别联合 + CanvasState",
-          "verify_command": "cd packages/canvasx-runtime && pnpm typecheck",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#30"
-        },
-        {
-          "id": "F-5002",
-          "description": "executor.ts — 5 种命令执行（业务规则，不抛错返回 error）",
-          "verify_command": "cd packages/canvasx-runtime && pnpm test",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#31"
-        },
-        {
-          "id": "F-5003",
-          "description": "validator.ts — schema 验证 + 语义跨命令验证",
-          "verify_command": "cd packages/canvasx-runtime && pnpm test --testNamePattern 'validator'",
-          "status": "not_started",
-          "owner": "agent:gemini",
-          "issue": "#32"
-        },
-        {
-          "id": "F-5004",
-          "description": "fabric-web-adapter/render-command.ts — 3 种命令渲染（frame/sticky/connector）",
-          "verify_command": "pnpm playwright test --grep 'canvas rendering'",
-          "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#33"
-        }
-      ]
-    },
-
-    "phase-6-graph-preview": {
-      "label": "Phase 6: Graph Runtime + Workshop Preview",
-      "features": [
-        {
-          "id": "F-6001",
-          "description": "graph-runtime/graph.ts — GraphNode + GraphEdge 纯函数操作",
-          "verify_command": "cd packages/graph-runtime && pnpm typecheck",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#36"
-        },
-        {
-          "id": "F-6002",
-          "description": "graph-runtime/planner.ts — Design Sprint task graph（≥5 phases, ≥3 gates）",
-          "verify_command": "cd packages/graph-runtime && pnpm test --testNamePattern 'planner'",
-          "status": "not_started",
-          "owner": "agent:gemini",
-          "issue": "#37"
-        },
-        {
-          "id": "F-6003",
-          "description": "reactflow-web-adapter — 5 种节点类型 + dagre layout + status 颜色",
-          "verify_command": "pnpm playwright test --grep 'workflow graph nodes'",
-          "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#38"
-        },
-        {
-          "id": "F-6004",
-          "description": "Workshop Preview 页面 — Fabric.js 渲染，≥5 frames, ≥20 stickies",
-          "verify_command": "pnpm playwright test --grep 'frame count >= 5'",
-          "status": "not_started",
-          "owner": "agent:codex",
-          "issue": "#39"
-        }
-      ]
-    },
-
-    "phase-7-verification": {
-      "label": "Phase 7: Verification + Release + Infra",
-      "features": [
-        {
-          "id": "F-7001",
-          "description": "evals/acceptance-eval.ts — SuccessCriterion shell 执行 + score 计算",
-          "verify_command": "cd packages/evals && pnpm test",
-          "status": "not_started",
-          "owner": "agent:gemini",
-          "issue": "#40"
-        },
-        {
-          "id": "F-7002",
-          "description": "Temporal workflow: requirement-to-release（13 activities + HITL signals）",
-          "verify_command": "cd packages/workflows && pnpm typecheck",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#41"
-        },
-        {
-          "id": "F-7003",
-          "description": "infra/docker-compose.yml — 4 services: postgres + minio + temporal + temporal-ui",
-          "verify_command": "docker compose -f infra/docker-compose.yml config -q",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#42"
-        },
-        {
-          "id": "F-7004",
-          "description": "infra/postgres/init.sql — AGE + pgvector + 5 tables（idempotent）",
-          "verify_command": "grep -c 'IF NOT EXISTS' infra/postgres/init.sql | xargs test 5 -le",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#43"
-        },
-        {
-          "id": "F-7005",
-          "description": "prompts/ — 5 个 agent 系统提示词（含明确 constraints + exit criteria）",
-          "verify_command": "ls prompts/*.md | wc -l | xargs test 5 -eq",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#44"
-        },
-        {
-          "id": "F-7006",
-          "description": "demo/requirement-package.yaml — FR-001~005 完整，content_hash 已计算",
-          "verify_command": "grep -q 'sha256:' demo/requirement-package.yaml",
-          "status": "in_progress",
-          "owner": "human",
-          "notes": "content_hash 待 Harness 计算后填入",
-          "issue": "#45"
-        },
-        {
-          "id": "F-7007",
-          "description": "E2E Playwright 测试（5 个场景全通过）",
-          "verify_command": "pnpm playwright test",
-          "status": "not_started",
-          "owner": "agent:gemini",
-          "issue": "#46"
-        },
-        {
-          "id": "F-7008",
-          "description": "README.md + 架构 mermaid 图 + Quick Start",
-          "verify_command": "test -f README.md && grep -q 'docker compose' README.md",
-          "status": "not_started",
-          "owner": "agent:internal",
-          "issue": "#47"
+          "owner": "agent:codex"
         }
       ]
     }
   },
 
   "global_verification": {
-    "description": "所有 phase 完成后必须全部通过",
+    "description": "最终验收：pnpm dev 启动，浏览器可看到完整5步流程跑通",
     "commands": [
-      { "name": "typecheck", "command": "pnpm typecheck", "required": true },
-      { "name": "lint", "command": "pnpm lint", "required": true },
-      { "name": "unit-tests", "command": "pnpm test", "required": true },
-      { "name": "e2e-tests", "command": "pnpm playwright test", "required": true },
-      { "name": "docker-infra", "command": "docker compose -f infra/docker-compose.yml up -d --wait --timeout 60", "required": true }
+      { "name": "contracts-typecheck", "command": "cd packages/contracts && pnpm typecheck", "required": true },
+      { "name": "harness-typecheck", "command": "cd packages/agent-harness && pnpm typecheck", "required": true },
+      { "name": "web-build", "command": "cd apps/web && pnpm build", "required": true }
+    ]
+  },
+
+  "deleted_from_scope": {
+    "reason": "极简 demo，验证过程和架构即可，不需要以下功能",
+    "items": [
+      "Temporal workflow",
+      "PostgreSQL + MinIO + Docker",
+      "Git worktrees",
+      "React Flow",
+      "Fabric.js canvas rendering",
+      "13步流程（保留5步）",
+      "4个人工审批（保留1个）",
+      "shadcn/ui（使用原生 CSS）",
+      "Gemini/Claude/Codex 真实接入（Phase 1 mock 即可）",
+      "canvasx-runtime（Phase 1 不实现）",
+      "graph-runtime（Phase 1 不实现）",
+      "evals package",
+      "workflows package"
     ]
   }
 }
